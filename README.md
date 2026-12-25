@@ -1,4 +1,4 @@
-# screen-share
+# hicast
 
 **hicast** mirrors an Ubuntu screen (with audio and touch-back) to Hisense smart boards and TVs that run the
 **Hi投屏 / EShare** receiver. The official "Hi投屏助手" client has no Linux version; hicast is a native one.

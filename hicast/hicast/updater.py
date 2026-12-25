@@ -26,7 +26,7 @@ from . import __version__
 
 log = logging.getLogger(__name__)
 
-REPO = "gaybullayevumid/screen-share"
+REPO = "gaybullayevumid/hicast"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "hicast" / "updates"
 APP_DIR = Path(__file__).resolve().parent          # .../hicast (the package)

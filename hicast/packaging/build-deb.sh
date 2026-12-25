@@ -35,7 +35,7 @@ gzip -9n -c "$SRC/README.md" > "$ROOT/usr/share/doc/$PKG/README.md.gz"
 cat > "$ROOT/usr/share/doc/$PKG/copyright" <<COPY
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: hicast
-Source: https://github.com/gaybullayevumid/screen-share
+Source: https://github.com/gaybullayevumid/hicast
 
 Files: *
 Copyright: 2026 gaybullayevumid
@@ -93,7 +93,7 @@ Priority: optional
 Architecture: all
 Installed-Size: $SIZE_KB
 Maintainer: gaybullayevumid <gaybullayevumid@users.noreply.github.com>
-Homepage: https://github.com/gaybullayevumid/screen-share
+Homepage: https://github.com/gaybullayevumid/hicast
 Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-gstreamer-1.0, gir1.2-gst-plugins-base-1.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-pipewire, gstreamer1.0-pulseaudio, xdg-desktop-portal
 Recommends: libfdk-aac2, xdg-desktop-portal-gnome | xdg-desktop-portal-backend, pulseaudio-utils, gnome-shell-extension-appindicator
 Suggests: intel-media-va-driver-non-free
