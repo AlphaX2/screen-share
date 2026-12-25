@@ -14,6 +14,7 @@ official Android, Windows and macOS clients for interoperability with your own d
 | Session | TCP 51040 | RTSP-like `SETUP` / `OPTIONS` (1 s keep-alive) / `TEARDOWN`, binary-plist bodies |
 | Video | TCP 51030 | 128-byte header + H.264 Annex-B (type 256 = SPS/PPS, 257 = frame) |
 | Audio | UDP (port from audio SETUP) | 12-byte RTP-like header + AAC-ELD 44.1 kHz stereo, 480 samples |
+| Touch (optional) | TCP 52020 | JSON touch events from the receiver |
 
 No PIN is needed. The 8-digit or 8-letter "code" on the receiver screen only encodes its IP
 address, and hicast accepts it as a convenience.
@@ -28,8 +29,15 @@ capture and encoding, and libfdk-aac does the AAC-ELD audio.
 
 ## Install
 
+The easiest way is the `.deb` from the [latest release](https://github.com/gaybullayevumid/hicast/releases/latest):
+
 ```bash
-cd hicast
+sudo apt install ./hicast_*_all.deb
+```
+
+Or install from source, in this folder:
+
+```bash
 ./install.sh            # installs apt packages (sudo), then hicast into ~/.local
 # ./install.sh --no-apt # if you installed apt-packages.txt yourself
 # ./install.sh --uninstall
@@ -62,19 +70,20 @@ The top-bar menu (on Ubuntu via the AppIndicator extension) has:
 - **Receivers** (e.g. 1-XONA, 2-XONA): click one to start mirroring to it, or to switch to it. The
   list refreshes by itself every 15 s while idle. On Wayland, GNOME asks once which screen to share;
   the choice is remembered (portal restore token in `~/.config/hicast/`).
-- **Pause (freeze the board)** / **Resume**: shown while mirroring. The board keeps showing your
-  screen as it was 2–3 s before you pressed Pause (so not the menu or the hicast window), while
-  you keep working on the laptop. The stream stays connected; Resume goes back to live at once.
-  Pressing Pause in the window minimizes the window first, then freezes on the screen behind it.
+- **Pause (freeze the board)** / **Resume**: shown while mirroring. The board keeps showing a
+  still picture of your screen while you keep working on the laptop. From the menu, hicast waits for
+  the menu to close and then freezes; from the window, it minimizes the window first. So neither is
+  left on the board. The stream stays connected; Resume goes back to live at once. Sound is not paused.
 - **Disconnect**: shown while mirroring. The receiver gets a proper `TEARDOWN`.
 - **Sound on the board** / **Sound on the laptop**: while mirroring, hicast always sends the monitor
-  of a private null sink (`hicast-board`). With *board*, that sink is the default output, so sound
+  of a private null sink (`hicast_board`). With *board*, that sink is the default output, so sound
   plays only on the board; with *laptop*, the speakers are the default again and the board gets
   silence. Switching is instant and does not restart the stream. The speakers are restored on
   disconnect or quit.
 - **Show mouse pointer**, **Touch control**. With touch control the board works like a phone:
   **swipe** to scroll, **tap** to click, **hold, then drag** to select text or move things,
-  **long press** for a right click.
+  **long press** or **two-finger tap** for a right click. The two-finger tap needs a board that
+  reports the second finger.
 - **Open window**, **Top bar only (no window)**.
 - **Quit** (disconnects, then exits).
 
@@ -83,8 +92,8 @@ Use the CLI for other settings.
 
 ### Updates
 
-hicast checks GitHub for a newer release 10 s after start, then every hour, and also when you click
-the top-bar icon or open the window (at most every 2 minutes). When one exists,
+hicast checks GitHub for a newer release 10 s after start, then every 15 minutes, and also when you
+open the top-bar menu or the window (at most once a minute). When one exists,
 an **⬆ Update to X.Y.Z** item appears at the top of the menu (and a button in the window):
 
 1. Click it: the release `.deb` is downloaded and checked against the release's `SHA256SUMS`.
@@ -114,13 +123,16 @@ Useful options:
 | Option | Meaning |
 |---|---|
 | `-v` / `-vv` | Log statistics / protocol dumps |
-| `--encoder x264\|va\|valp` | `auto` = x264 |
+| `--encoder x264\|va\|valp` | Default `auto`: x264, or VA-API if x264 is missing |
 | `--width/--height` | Max resolution (default 1920×1080) |
 | `--fps` | Frame rate (default 30) |
 | `--quality` | x264 CRF, 18 (sharpest) … 28 (softest); default 21 |
 | `--bitrate` | Max bitrate in kbit/s (default 20000). Static screens use far less |
 | `--touch` | Touch-back: tapping or dragging on the board clicks and drags on this computer |
-| `--touch-mode pointer\|touch` | Inject as mouse clicks (default) or as touchscreen events |
+| `--touch-mode pointer\|touch` | Inject as mouse clicks (default) or as touchscreen events (Wayland only) |
+| `--no-cursor` | Hide the mouse pointer |
+| `--name` | Name shown on the receiver (default: this computer's name) |
+| `--timeout` | How long to search for receivers, in seconds (default 3) |
 | `--audio-codec eld\|lc` | AAC-ELD is what the original client uses |
 | `--backend wayland\|x11` | Force the capture method |
 | `--host-channel` | Also open the 57395 JSON channel (moderator/approval mode) |
@@ -131,6 +143,9 @@ Ctrl+C stops cleanly.
 
 ## How it works
 
+The values below are the command-line defaults. The app itself uses CRF 18 and 60 fps, and captures
+the monitor of its private `hicast_board` sink instead of the default output.
+
 ```
 pipewiresrc (xdg-desktop-portal ScreenCast)  ─┐
 ximagesrc (X11) / videotestsrc               ─┴─> videoconvert ! videoscale ! videorate
@@ -138,6 +153,7 @@ ximagesrc (X11) / videotestsrc               ─┴─> videoconvert ! videoscal
      -> split SPS/PPS vs. frame -> 128-byte header -> TCP 51030
 pulsesrc @DEFAULT_MONITOR@ -> 44.1 kHz S16 -> libfdk-aac AAC-ELD (ctypes) -> UDP
 TCP 51040: SETUP video, SETUP audio, OPTIONS every second (IDR requests, receiver stats), TEARDOWN
+TCP 52020: touch events from the board -> mouse gestures (portal RemoteDesktop on Wayland, X11 otherwise)
 ```
 
 Modules:
@@ -149,9 +165,12 @@ Modules:
 | `capture.py` | Portal / X11 / test sources, audio monitor |
 | `aac.py` | libfdk-aac ctypes wrapper |
 | `streamer.py` | GStreamer pipelines and session state machine (keep-alive, IDR, watchdog, reconnect) |
-| `ui.py` | Controller and top-bar (tray) menu |
+| `input.py` | Touches from the board → clicks, scrolling and dragging |
+| `ui.py` | Controller and top-bar menu contents |
+| `tray.py` | Top-bar icon and menu over D-Bus |
 | `window.py` | Optional GTK4 window (window mode) |
-| `audio_route.py` | Sends sound to the board only (null-sink routing) |
+| `audio_route.py` | Switches sound between the board and the laptop (null-sink routing) |
+| `updater.py` | Finds, checks and installs new releases |
 | `main.py` | CLI |
 
 `tools/fake_receiver.py` is a localhost receiver for testing without the board
@@ -187,10 +206,12 @@ troubleshooting section for how to measure it.
   - Delete `~/.config/hicast/portal_restore_token` to choose the screen again.
   - On X11, use `--backend x11`.
 - **No sound on the board.**
-  - hicast captures the monitor of the *default output*. Play something locally, and check
-    `pactl get-default-sink`.
-  - Try `--audio-codec lc`.
-  - You will hear the sound on both devices. Mute the laptop's speakers or headphones if that is distracting.
+  - In the app, choose **Sound on the board**. With *Sound on the laptop* the board is silent on purpose.
+    While mirroring with sound on the board, `pactl get-default-sink` should print `hicast_board`.
+  - Install `libfdk-aac2` and `pulseaudio-utils` if they are missing.
+  - Try `hicast --audio-codec lc`.
+  - With `hicast --connect`, the *default output* is captured and the sound plays on both devices.
+    Mute the laptop's speakers if that is distracting.
 - **Choppy video on weak Wi-Fi.** Lower the cap (`--bitrate 8000`), raise the CRF (`--quality 25`), or lower the resolution (`--width 1280 --height 720`).
 - **Blurry picture after scrolling.** Use a lower CRF (`--quality 18`) and/or a higher cap.
 - **Touch control.**
@@ -200,7 +221,7 @@ troubleshooting section for how to measure it.
   - For apps with native touch support you can send raw touchscreen events instead of gestures:
     `hicast --touch-mode touch`.
   - Scrolling too fast or too slow: set `"scroll_speed"` in `~/.config/hicast/settings.json`
-    (default `0.4`; lower is slower), then reconnect.
+    (default `0.2`; lower is slower), then reconnect. This applies to the app, not to `hicast --connect`.
 - **"Another device may be casting".** The board drops a sender when another device starts casting. hicast stops instead of fighting that device for the screen.
 - **High CPU.** Use `--encoder va` (Intel/AMD VA-API). It saves CPU but adds about 130 ms of latency.
 - **Measure the end-to-end latency.** Run a millisecond clock on the laptop, for example
@@ -212,8 +233,9 @@ troubleshooting section for how to measure it.
 
 - The 57395 JSON channel is off by default. Plain mirroring works without it. Boards in
   moderator/approval mode may need `--host-channel`, which is untested.
-- Touch-back supports a single finger: tap = left click, drag = drag. Multi-touch, right click and keyboard input from the board are not implemented.
+- Touch control handles one finger, plus the two-finger tap for a right click. Other multi-touch
+  gestures (such as pinch to zoom) and keyboard input from the board are not implemented.
 - A password-protected receiver mode exists in the Windows client. It is not supported because it
   has not been observed.
-- The receiver asks for 3840×2160 at 60 fps. hicast caps the stream at the configured maximum
-  (default 1080p30), as the Android client does.
+- The receiver asks for 3840×2160 at 60 fps. hicast caps the stream, as the Android client does: 1080p60 in
+  the app, 1080p30 by default with `hicast --connect`.

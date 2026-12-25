@@ -35,12 +35,28 @@ gzip -9n -c "$SRC/README.md" > "$ROOT/usr/share/doc/$PKG/README.md.gz"
 cat > "$ROOT/usr/share/doc/$PKG/copyright" <<COPY
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: hicast
-Source: https://github.com/gaybullayevumid/screen-share
+Source: https://github.com/gaybullayevumid/hicast
 
 Files: *
 Copyright: 2026 gaybullayevumid
-License: unspecified
- No license has been chosen yet; all rights reserved by the author.
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
 COPY
 printf '%s (%s) unstable; urgency=medium\n\n  * Release %s.\n\n -- gaybullayevumid <gaybullayevumid@users.noreply.github.com>  %s\n' \
     "$PKG" "$VERSION" "$VERSION" "$(date -R)" | gzip -9n > "$ROOT/usr/share/doc/$PKG/changelog.gz"
@@ -77,7 +93,7 @@ Priority: optional
 Architecture: all
 Installed-Size: $SIZE_KB
 Maintainer: gaybullayevumid <gaybullayevumid@users.noreply.github.com>
-Homepage: https://github.com/gaybullayevumid/screen-share
+Homepage: https://github.com/gaybullayevumid/hicast
 Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-gstreamer-1.0, gir1.2-gst-plugins-base-1.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-pipewire, gstreamer1.0-pulseaudio, xdg-desktop-portal
 Recommends: libfdk-aac2, xdg-desktop-portal-gnome | xdg-desktop-portal-backend, pulseaudio-utils, gnome-shell-extension-appindicator
 Suggests: intel-media-va-driver-non-free
